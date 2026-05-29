@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EmployeeHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0b0d11;
+      --surface:   #13161d;
+      --card:      #1a1e28;
+      --border:    #252a38;
+      --accent:    #5d7cfc;
+      --accent2:   #f0623a;
+      --text:      #e8eaf0;
+      --muted:     #6b7394;
+      --green:     #3ecf8e;
+      --red:       #f26060;
+      --yellow:    #f5b942;
+      --radius:    14px;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+      opacity: 0.5;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0;
+      width: 240px; height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 32px 20px;
+      z-index: 10;
+    }
+
+    .logo {
+      font-family: var(--font-head);
+      font-size: 22px; font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .logo span { color: var(--accent); }
+
+    .logo-sub {
+      font-size: 11px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 2px;
+      margin-bottom: 40px;
+    }
+
+    .nav-label {
+      font-size: 10px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    .stat-cards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-card .s-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-card .s-value {
+      font-family: var(--font-head);
+      font-size: 26px; font-weight: 700;
+      color: var(--text);
+    }
+    .stat-card .s-value.green { color: var(--green); }
+
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 11px; color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      margin-left: 240px;
+      padding: 40px 48px;
+      min-height: 100vh;
+      position: relative; z-index: 1;
+    }
+
+    .topbar {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+
+    .page-title {
+      font-family: var(--font-head);
+      font-size: 30px; font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .page-title span { color: var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 14px; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: all 0.18s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #7491fd; transform: translateY(-1px); }
+    .btn-danger  { background: transparent; color: var(--red); border: 1px solid var(--red); }
+    .btn-danger:hover  { background: var(--red); color: #fff; }
+    .btn-edit    { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .btn-edit:hover    { background: var(--accent); color: #fff; }
+    .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+    /* ── SEARCH BAR ── */
+    .search-bar {
+      display: flex; gap: 12px; margin-bottom: 28px;
+    }
+    .search-bar input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 16px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-bar input:focus { border-color: var(--accent); }
+    .search-bar input::placeholder { color: var(--muted); }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead { background: var(--surface); }
+    thead th {
+      text-align: left;
+      padding: 14px 20px;
+      font-family: var(--font-head);
+      font-size: 12px; font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.5px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(93,124,252,0.05); }
+
+    tbody td {
+      padding: 16px 20px;
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    .emp-name { font-weight: 500; color: var(--text); }
+    .emp-email { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11px; font-weight: 500;
+    }
+    .badge-eng   { background: rgba(93,124,252,0.15); color: var(--accent); }
+    .badge-hr    { background: rgba(62,207,142,0.15); color: var(--green); }
+    .badge-fin   { background: rgba(245,185,66,0.15); color: var(--yellow); }
+    .badge-other { background: rgba(240,98,58,0.15); color: var(--accent2); }
+
+    .actions { display: flex; gap: 8px; }
+
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+
+    /* ── MODAL ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none; align-items: center; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px;
+      width: 100%; max-width: 500px;
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity:0; transform: translateY(20px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    .modal-title {
+      font-family: var(--font-head);
+      font-size: 20px; font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 12px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--accent); }
+    .form-group select option { background: var(--surface); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .modal-actions {
+      display: flex; justify-content: flex-end;
+      gap: 10px; margin-top: 24px;
+    }
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+    /* ── TOAST ── */
+    .toast-wrap {
+      position: fixed; bottom: 28px; right: 28px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 999;
+    }
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: 14px;
+      animation: toastIn 0.3s ease;
+      min-width: 260px;
+    }
+    .toast.error { border-left-color: var(--red); }
+    @keyframes toastIn {
+      from { opacity:0; transform: translateX(20px); }
+      to   { opacity:1; transform: translateX(0); }
+    }
+
+    /* ── LOADING ── */
+    .spinner {
+      width: 22px; height: 22px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="logo">Employee<span>Hub</span></div>
+  <div class="logo-sub">Management System</div>
+
+  <div class="nav-label">Overview</div>
+  <div class="stat-cards">
+    <div class="stat-card">
+      <div class="s-label">Total Employees</div>
+      <div class="s-value" id="stat-total">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Departments</div>
+      <div class="s-value green" id="stat-dept">—</div>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    PSC 221 — Final Exam<br>
+    PHP CRUD API Project<br><br>
+    <span style="color:var(--accent)">Connected to MySQL</span>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title">All <span>Employees</span></div>
+    <button class="btn btn-primary" onclick="openModal()">
+      ＋ Add Employee
+    </button>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search by name, department, position…" oninput="filterTable()"/>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Employee</th>
+          <th>Department</th>
+          <th>Position</th>
+          <th>Salary</th>
+          <th>Hired</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="7"><div class="empty-state"><div class="spinner"></div></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<!-- ── MODAL ── -->
+<div class="overlay" id="overlay" onclick="closeOnBackdrop(event)">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Add Employee</div>
+    <input type="hidden" id="empId"/>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="empName" placeholder="Juan dela Cruz"/>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="empEmail" placeholder="juan@company.com"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Department</label>
+        <select id="empDept">
+          <option value="">Select…</option>
+          <option>Engineering</option>
+          <option>HR</option>
+          <option>Finance</option>
+          <option>Marketing</option>
+          <option>Operations</option>
+          <option>Sales</option>
+          <option>IT</option>
+          <option>Legal</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Position</label>
+        <input type="text" id="empPosition" placeholder="Software Engineer"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Salary (₱)</label>
+        <input type="number" id="empSalary" placeholder="45000"/>
+      </div>
+      <div class="form-group">
+        <label>Date Hired</label>
+        <input type="date" id="empHired"/>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">Save Employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOASTS ── -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+  // ── CONFIG ────────────────────────────────────────────────────────────────
+  // Change this to match your XAMPP/server setup
+  const API_URL = '../api/employees.php';
+
+  let allEmployees = [];
+
+  // ── FETCH ALL ─────────────────────────────────────────────────────────────
+  async function loadEmployees() {
+    try {
+      const res  = await fetch(API_URL);
+      const data = await res.json();
+      allEmployees = data;
+      renderTable(data);
+      updateStats(data);
+    } catch (e) {
+      showToast('Failed to load employees. Is your server running?', true);
+      document.getElementById('tableBody').innerHTML =
+        `<tr><td colspan="7"><div class="empty-state"><div class="icon">⚠️</div>Cannot connect to API</div></td></tr>`;
+    }
+  }
+
+  // ── RENDER TABLE ──────────────────────────────────────────────────────────
+  function renderTable(employees) {
+    const tbody = document.getElementById('tableBody');
+    if (!employees.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">👥</div>No employees found.</div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = employees.map((e, i) => `
+      <tr>
+        <td style="color:var(--muted);font-size:13px">${e.id}</td>
+        <td>
+          <div class="emp-name">${esc(e.name)}</div>
+          <div class="emp-email">${esc(e.email)}</div>
+        </td>
+        <td><span class="badge ${deptBadge(e.department)}">${esc(e.department)}</span></td>
+        <td style="font-size:13px">${esc(e.position)}</td>
+        <td style="font-family:var(--font-head);font-weight:600">₱${parseFloat(e.salary).toLocaleString('en-PH', {minimumFractionDigits:2})}</td>
+        <td style="color:var(--muted);font-size:13px">${formatDate(e.hired_at)}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-edit btn-sm" onclick="editEmployee(${e.id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteEmployee(${e.id}, '${esc(e.name)}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function updateStats(employees) {
+    document.getElementById('stat-total').textContent = employees.length;
+    const depts = new Set(employees.map(e => e.department));
+    document.getElementById('stat-dept').textContent = depts.size;
+  }
+
+  // ── FILTER ────────────────────────────────────────────────────────────────
+  function filterTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = allEmployees.filter(e =>
+      e.name.toLowerCase().includes(q)       ||
+      e.department.toLowerCase().includes(q) ||
+      e.position.toLowerCase().includes(q)   ||
+      e.email.toLowerCase().includes(q)
+    );
+    renderTable(filtered);
+  }
+
+  // ── MODAL ─────────────────────────────────────────────────────────────────
+  function openModal(emp = null) {
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('empId').value       = emp ? emp.id      : '';
+    document.getElementById('empName').value     = emp ? emp.name    : '';
+    document.getElementById('empEmail').value    = emp ? emp.email   : '';
+    document.getElementById('empDept').value     = emp ? emp.department : '';
+    document.getElementById('empPosition').value = emp ? emp.position  : '';
+    document.getElementById('empSalary').value   = emp ? emp.salary    : '';
+    document.getElementById('empHired').value    = emp ? emp.hired_at  : '';
+    document.getElementById('modalTitle').textContent = emp ? 'Edit Employee' : 'Add Employee';
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+  }
+
+  function closeOnBackdrop(e) {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  }
+
+  // ── SAVE (CREATE or UPDATE) ────────────────────────────────────────────────
+  async function saveEmployee() {
+    const id       = document.getElementById('empId').value;
+    const payload  = {
+      name:       document.getElementById('empName').value.trim(),
+      email:      document.getElementById('empEmail').value.trim(),
+      department: document.getElementById('empDept').value,
+      position:   document.getElementById('empPosition').value.trim(),
+      salary:     document.getElementById('empSalary').value,
+      hired_at:   document.getElementById('empHired').value,
+    };
+
+    if (Object.values(payload).some(v => !v)) {
+      showToast('Please fill in all fields.', true); return;
+    }
+
+    const method = id ? 'PUT' : 'POST';
+    const url    = id ? `${API_URL}?id=${id}` : API_URL;
+
+    try {
+      const res  = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(data.message);
+        closeModal();
+        loadEmployees();
+      } else {
+        showToast(data.message, true);
+      }
+    } catch (e) {
+      showToast('Network error.', true);
+    }
+  }
+
+  // ── EDIT ──────────────────────────────────────────────────────────────────
+  async function editEmployee(id) {
+    try {
+      const res = await fetch(`${API_URL}?id=${id}`);
+      const emp = await res.json();
+      openModal(emp);
+    } catch (e) {
+      showToast('Could not load employee data.', true);
+    }
+  }
+
+  // ── DELETE ────────────────────────────────────────────────────────────────
+  async function deleteEmployee(id, name) {
+    if (!confirm(`Delete ${name}? This cannot be undone.`)) return;
+    try {
+      const res  = await fetch(`${API_URL}?id=${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(data.message);
+        loadEmployees();
+      } else {
+        showToast(data.message, true);
+      }
+    } catch (e) {
+      showToast('Network error.', true);
+    }
+  }
+
+  // ── HELPERS ───────────────────────────────────────────────────────────────
+  function deptBadge(dept) {
+    const map = { Engineering:'badge-eng', HR:'badge-hr', Finance:'badge-fin' };
+    return map[dept] || 'badge-other';
+  }
+
+  function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function formatDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-PH', {year:'numeric', month:'short', day:'numeric'});
+  }
+
+  function showToast(msg, isError = false) {
+    const wrap  = document.getElementById('toastWrap');
+    const toast = document.createElement('div');
+    toast.className = 'toast' + (isError ? ' error' : '');
+    toast.textContent = msg;
+    wrap.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
+  }
+
+  // ── INIT ──────────────────────────────────────────────────────────────────
+  loadEmployees();
+</script>
+</body>
+</html>
